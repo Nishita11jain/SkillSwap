@@ -6,7 +6,9 @@ const Login = () => {
   const [isHovered, setIsHovered] = useState(false);
 
   const handleGoogleLogin = () => {
-    window.location.href = "http://localhost:8000/auth/google";
+    const backendUrl = import.meta.env.VITE_BACKEND_URL;
+    const target = backendUrl ? `${backendUrl}/auth/google` : "/auth/google";
+    window.location.href = target;
   };
 
   const containerStyle = {

@@ -2,14 +2,20 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import passport from "passport";
-import './config/axiosConfig.js';
+// axios frontend config should not be imported on the server
 
 
 const app = express();
 
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: (origin, callback) => {
+      const allowed = process.env.CORS_ORIGIN?.split(",").map((o) => o.trim()).filter(Boolean) || [
+        "http://localhost:5173",
+      ];
+      if (!origin || allowed.includes(origin)) return callback(null, true);
+      return callback(new Error("Not allowed by CORS"));
+    },
     credentials: true,
   })
 );
@@ -20,9 +26,14 @@ app.use(express.static("public")); // to use static public folder
 app.use(cookieParser()); // to enable CRUD operation on browser cookies
 
 app.use(function (req, res, next) {
-  res.setHeader("Access-Control-Allow-Origin", "http://localhost:5173");
+  const allowed = process.env.CORS_ORIGIN?.split(",").map((o) => o.trim()).filter(Boolean) || [
+    "http://localhost:5173",
+  ];
+  const requestOrigin = req.headers.origin;
+  if (requestOrigin && allowed.includes(requestOrigin)) {
+    res.setHeader("Access-Control-Allow-Origin", requestOrigin);
+  }
   res.setHeader("Access-Control-Allow-Credentials", "true");
-  // Add other CORS headers as needed
   next();
 });
 
@@ -51,3 +62,4 @@ app.use("/report", reportRouter);
 app.use("/rating", ratingRouter);
 
 export { app };
+export default app;
